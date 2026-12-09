@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101010"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="GYM TRACKER">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>GYM TRACKER</title>
+<style>
+:root{color-scheme:dark;--bg:#090909;--panel:#171717;--line:#303030;--muted:#aaa;--white:#fff;--accent:#e8e8e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 15px calc(22px + env(safe-area-inset-bottom));max-width:760px;margin-inline:auto}
+header{display:flex;justify-content:space-between;align-items:center;padding:20px 2px 14px}.brand{font-weight:900;font-size:24px;letter-spacing:1px}.sub,.muted{color:var(--muted);font-size:12px}.logo{width:48px;height:48px;border-radius:15px;background:#fff;color:#111;display:grid;place-items:center;font-size:25px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:8px 0 15px}.stat,.panel,.exercise,.session{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px}.stat b{display:block;font-size:27px;margin-top:5px}
+nav{display:flex;gap:7px;overflow:auto;margin:12px 0 17px}button{font:inherit;color:#fff;background:#222;border:1px solid #393939;border-radius:11px;padding:11px 13px;cursor:pointer}button.active,.primary{background:#f1f1f1;color:#111;border-color:#f1f1f1;font-weight:700}.primary{width:100%;padding:14px}.danger{color:#ff8888}.tab{display:none}.tab.show{display:block}
+input,select{width:100%;padding:12px;margin-top:6px;border-radius:10px;border:1px solid #393939;background:#101010;color:white;font:inherit}label{font-size:12px;color:var(--muted)}.fieldrow{display:flex;gap:8px;align-items:end;margin:9px 0}.field{flex:1;min-width:0}.field button{padding:11px}
+.exercise,.session{margin:10px 0}.exercisehead,.sessionhead{display:flex;justify-content:space-between;align-items:center;gap:8px}.setline{display:flex;gap:8px;margin-top:8px}.setline>div{flex:1}.small{font-size:12px;color:var(--muted)}.spacer{height:12px}.empty{text-align:center;padding:24px;color:var(--muted);border:1px dashed #444;border-radius:14px}
+</style></head>
+<body>
+<header><div><div class="sub">دفتر تدريباتك الرياضي</div><div class="brand">GYM TRACKER</div><div class="sub">YOUR TRAINING. YOUR PROGRESS.</div></div><div class="logo">🏋</div></header>
+<div class="stats"><div class="stat"><span class="muted">الحصص المسجلة</span><b id="sessionCount">0</b></div><div class="stat"><span class="muted">التمارين المحفوظة</span><b id="exerciseCount">0</b></div></div>
+<nav><button class="active" data-tab="today">حصة جديدة</button><button data-tab="history">السجل</button><button data-tab="exercises">تماريني</button><button data-tab="progress">تطوري</button></nav>
+<section id="today" class="tab show">
+ <div class="panel"><b>حصة التدريب</b><div style="margin-top:10px"><label>التاريخ</label><input id="date" type="date"></div><div style="margin-top:10px"><label>اسم الحصة</label><input id="workoutName" placeholder="مثلاً: صدر + كتف + ترايسبس"></div></div>
+ <div class="exercisehead"><b>تمارين الحصة</b><span class="small" id="countCurrent">0 تمارين</span></div><div id="current"></div>
+ <div class="panel"><b>إضافة تمرين للحصة</b><div class="fieldrow"><div class="field"><select id="pickExercise"></select></div><button class="primary" id="addExercise">إضافة</button></div></div>
+ <button class="primary" id="saveWorkout">حفظ الحصة</button><p class="small" style="text-align:center">يتم الحفظ تلقائياً على هذا الجهاز.</p>
+</section>
+<section id="history" class="tab"><b>الحصص السابقة</b><input id="search" placeholder="ابحث باسم التمرين أو الحصة أو التاريخ"><div id="historyList"></div></section>
+<section id="exercises" class="tab"><div class="panel"><b>أضف تمريناً من اختيارك</b><input id="newExercise" placeholder="اسم التمرين"><button class="primary" id="createExercise" style="margin-top:9px">+ حفظ التمرين</button></div><b>قائمة التمارين</b><div id="exerciseList"></div></section>
+<section id="progress" class="tab"><b>تطور أوزانك</b><p class="small">اختر تمريناً لمشاهدة سجل الوزن والعدات عبر الحصص.</p><select id="progressPick"></select><div id="progressList"></div></section>
+<div class="spacer"></div><div class="panel"><b>النسخ الاحتياطي</b><p class="small">صدّر نسخة من بياناتك للاحتفاظ بها أو نقلها إلى جهاز آخر.</p><button id="export">تصدير البيانات</button> <button id="importBtn">استيراد نسخة</button><input id="importFile" type="file" accept=".json,application/json" hidden></div>
+<p class="small" style="text-align:center">GYM TRACKER · بياناتك تبقى على جهازك</p>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),today=()=>new Date().toLocaleDateString('en-CA');
+const starter=['Bench Press','Incline Dumbbell Press','Chest Fly','Lat Pulldown','Seated Row','Shoulder Press','Lateral Raise','Biceps Curl','Triceps Pushdown','Squat','Leg Press','Leg Curl','Calf Raise','Abs'];
+let db={exercises:starter.map((name,i)=>({id:'e'+i,name})),sessions:[]},current=[];
+try{let x=JSON.parse(localStorage.getItem('gymtracker-v2'));if(x&&Array.isArray(x.exercises)&&Array.isArray(x.sessions))db=x}catch(e){}
+const save=()=>{try{localStorage.setItem('gymtracker-v2',JSON.stringify(db))}catch(e){alert('تعذر الحفظ. صدّر نسخة احتياطية.')}};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dateLabel=d=>new Date(d+'T12:00:00').toLocaleDateString('ar-MA',{year:'numeric',month:'long',day:'numeric'});
+$('date').value=today();
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('show',x.id===b.dataset.tab));render()});
+function options(){let html=db.exercises.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('');$('pickExercise').innerHTML=html;$('progressPick').innerHTML=html}
+function renderCurrent(){
+ $('countCurrent').textContent=current.length+' تمارين';
+ $('current').innerHTML=current.length?current.map((e,i)=>`<div class="exercise"><div class="exercisehead"><b>${esc(e.name)}</b><button class="danger" data-remove="${i}">حذف</button></div><div class="small" style="margin-top:8px">الوزن بالكيلوغرام · عدد العدات</div><div>${e.sets.map((s,j)=>`<div class="setline"><div><label>الوزن (kg)</label><input type="number" min="0" step=".5" placeholder="مثلاً 30" value="${esc(s.weight)}" data-set="${i},${j},weight"></div><div><label>العدات</label><input type="number" min="0" step="1" placeholder="مثلاً 12" value="${esc(s.reps)}" data-set="${i},${j},reps"></div><button data-delset="${i},${j}">×</button></div>`).join('')}</div><button style="margin-top:9px;width:100%" data-addset="${i}">+ مجموعة أخرى</button></div>`).join(''):'<div class="empty">لم تضف تمارين بعد. اختر تمريناً من القائمة.</div>';
+}
+function renderHistory(){let q=$('search').value.trim().toLowerCase(),arr=db.sessions.filter(s=>(s.name+' '+s.date+' '+s.exercises.map(e=>e.name).join(' ')).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));$('historyList').innerHTML=arr.length?arr.map(s=>`<div class="session"><div class="sessionhead"><div><b>${esc(s.name||'حصة تدريبية')}</b><div class="small">${dateLabel(s.date)}</div></div><button class="danger" data-del-session="${esc(s.id)}">حذف</button></div>${s.exercises.map(e=>`<div style="margin-top:12px"><b>${esc(e.name)}</b><div class="small">${e.sets.map((x,i)=>`مجموعة ${i+1}: ${esc(x.weight)} kg × ${esc(x.reps)} عدة`).join(' · ')||'بدون مجموعات'}</div></div>`).join('')}</div>`).join(''):'<div class="empty">لا توجد حصص مطابقة.</div>'}
+function renderExercises(){$('exerciseList').innerHTML=db.exercises.map(e=>`<div class="exercise exercisehead"><span>${esc(e.name)}</span><button class="danger" data-del-ex="${esc(e.id)}">حذف</button></div>`).join('')||'<div class="empty">لا توجد تمارين.</div>'}
+function renderProgress(){let id=$('progressPick').value,e=db.exercises.find(x=>x.id===id),rows=[];db.sessions.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(s=>s.exercises.filter(x=>x.id===id||x.name===e?.name).forEach(x=>x.sets.forEach((z,i)=>rows.push({date:s.date,weight:z.weight,reps:z.reps,set:i+1}))));$('progressList').innerHTML=rows.length?rows.reverse().map(r=>`<div class="session"><b>${dateLabel(r.date)}</b><div class="small">مجموعة ${r.set} · ${esc(r.weight)} kg × ${esc(r.reps)} عدة</div></div>`).join(''):'<div class="empty">لا يوجد سجل لهذا التمرين بعد.</div>'}
+function render(){ $('sessionCount').textContent=db.sessions.length;$('exerciseCount').textContent=db.exercises.length;options();renderCurrent();renderHistory();renderExercises();renderProgress()}
+$('addExercise').onclick=()=>{let e=db.exercises.find(x=>x.id===$('pickExercise').value);if(!e)return;if(current.some(x=>x.id===e.id)){alert('التمرين موجود في الحصة بالفعل');return}current.push({id:e.id,name:e.name,sets:[{weight:'',reps:''}]});renderCurrent()};
+$('current').addEventListener('input',ev=>{let m=ev.target.dataset.set;if(!m)return;let [i,j,k]=m.split(',');current[+i].sets[+j][k]=ev.target.value});
+$('current').addEventListener('click',ev=>{let t=ev.target;if(t.dataset.remove!==undefined){current.splice(+t.dataset.remove,1);renderCurrent()}if(t.dataset.addset!==undefined){current[+t.dataset.addset].sets.push({weight:'',reps:''});renderCurrent()}if(t.dataset.delset){let [i,j]=t.dataset.delset.split(',');current[+i].sets.splice(+j,1);renderCurrent()}});
+$('saveWorkout').onclick=()=>{if(!current.length){alert('أضف تمريناً واحداً على الأقل');return}db.sessions.push({id:'s'+Date.now(),date:$('date').value||today(),name:$('workoutName').value,exercises:current.map(e=>({...e,sets:e.sets.filter(s=>s.weight!==''||s.reps!=='')}))});current=[];$('workoutName').value='';save();render();alert('تم حفظ الحصة بنجاح!')};
+$('createExercise').onclick=()=>{let name=$('newExercise').value.trim();if(!name)return;if(db.exercises.some(e=>e.name.toLowerCase()===name.toLowerCase())){alert('التمرين موجود بالفعل');return}db.exercises.push({id:'e'+Date.now(),name});$('newExercise').value='';save();render()};
+$('exerciseList').onclick=ev=>{let id=ev.target.dataset.delEx;if(!id)return;if(!confirm('حذف التمرين من القائمة؟ ستبقى حصصك السابقة محفوظة.'))return;db.exercises=db.exercises.filter(e=>e.id!==id);save();render()};
+$('historyList').onclick=ev=>{let id=ev.target.dataset.delSession;if(!id)return;if(!confirm('حذف هذه الحصة؟'))return;db.sessions=db.sessions.filter(s=>s.id!==id);save();render()};
+$('search').oninput=renderHistory;$('progressPick').onchange=renderProgress;
+$('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:'application/json'}));a.href=u;a.download='gym-tracker-backup.json';a.click();URL.revokeObjectURL(u)};
+$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=async ev=>{let f=ev.target.files[0];if(!f)return;try{let x=JSON.parse(await f.text());if(!Array.isArray(x.exercises)||!Array.isArray(x.sessions))throw 0;if(!confirm('استبدال بيانات التطبيق الحالية؟'))return;db=x;save();render();alert('تم استيراد البيانات')}catch(e){alert('ملف النسخة الاحتياطية غير صالح')}ev.target.value=''};
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+render();
+})();
+</script></body></html>
